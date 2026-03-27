@@ -1,0 +1,86 @@
+name: dbt CI - PR差分テスト
+
+on:
+  pull_request:
+    paths:
+      - 'models/**'
+      - 'tests/**'
+      - 'dbt_project.yml'
+
+env:
+  DBT_PROFILES_DIR: .
+
+jobs:
+  dbt-ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # state比較のために全履歴取得
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt-snowflake
+        run: pip install dbt-snowflake
+
+      - name: Get main branch artifacts (for state comparison)
+        run: |
+          git fetch origin main
+          git stash
+          DBT_TARGET=prod \
+            SNOWFLAKE_ACCOUNT=${{ secrets.SNOWFLAKE_ACCOUNT }} \
+            SNOWFLAKE_USER=${{ secrets.SNOWFLAKE_USER }} \
+            SNOWFLAKE_PASSWORD=${{ secrets.SNOWFLAKE_PASSWORD }} \
+            dbt compile --target prod --profiles-dir . || true
+          mkdir -p /tmp/dbt-state
+          cp -r target /tmp/dbt-state/
+          git stash pop
+
+      - name: Create PR schema
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+          SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # PR用一時スキーマにdbt build（差分のみ）
+          dbt build \
+            --target dev \
+            --profiles-dir . \
+            --select state:modified+ \
+            --state /tmp/dbt-state/target \
+            --vars "{\"target_schema\": \"PR_${PR_NUMBER}\"}"
+
+      - name: Drop PR schema (cleanup)
+        if: always()
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+          SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          python3 -c "
+          import snowflake.connector, os
+          conn = snowflake.connector.connect(
+              account=os.environ['SNOWFLAKE_ACCOUNT'],
+              user=os.environ['SNOWFLAKE_USER'],
+              password=os.environ['SNOWFLAKE_PASSWORD'],
+              role=os.environ['SNOWFLAKE_ROLE'],
+              warehouse=os.environ['SNOWFLAKE_WAREHOUSE'],
+              database=os.environ['SNOWFLAKE_DATABASE'],
+          )
+          conn.cursor().execute(f\"DROP SCHEMA IF EXISTS PR_{os.environ['PR_NUMBER']} CASCADE\")
+          conn.close()
+          print(f\"Dropped schema PR_{os.environ['PR_NUMBER']}\")
+          "

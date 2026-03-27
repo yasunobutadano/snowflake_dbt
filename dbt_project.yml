@@ -1,0 +1,34 @@
+name: 'analytics'
+version: '1.0.0'
+config-version: 2
+
+profile: 'analytics'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+seeds:
+  analytics:
+    +schema: SC_DM_BU
+    +column_types:
+      DISPLAY_ASC: number
+
+models:
+  analytics:
+    staging:
+      +schema: SC_DW_BU
+      +materialized: view
+    intermediate:
+      +schema: SC_DW_BU
+      +materialized: table
+    marts:
+      +schema: SC_DM_BU
+      +materialized: table

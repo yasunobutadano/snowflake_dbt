@@ -1,0 +1,22 @@
+-- DM層: 年度×部門マスタ（TM_YEAR_SECT 準拠）
+
+select
+    YEAR_SECT_DISPLAY_CD,
+    ACCOUNTING_YEAR,
+    CHARGE_SECT_DISPLAY_CD,
+    CHARGE_SECT_NAME,
+    ALL_COMPANY_CD,
+    ALL_COMPANY_NAME,
+    BIZ_SECT_CD,
+    BIZ_SECT_NAME,
+    BIZ_IMP_SECT_CD,
+    BIZ_IMP_SECT_NAME,
+    SECT_CD,
+    SECT_NAME,
+    DISPLAY_FLG,
+    CURRENT_TIMESTAMP()     as DU_DATA_REG_DATETIME,
+    CURRENT_TIMESTAMP()     as DU_DATA_MOD_DATETIME,
+    'DBT_PIPELINE'          as DU_PGM_ID,
+    '01'                    as DU_DATA_SOURCE_ID
+
+from {{ ref('int_year_sect') }}

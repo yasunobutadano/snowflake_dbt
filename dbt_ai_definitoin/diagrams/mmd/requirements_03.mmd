@@ -1,0 +1,19 @@
+graph TD
+    A[Cortex Analyst 評価システム]
+
+    A --> B[テストセット管理]
+    A --> C[自動評価ジョブ]
+    A --> D[結果レポート]
+
+    B --> B1[ゴールデンQAセット<br/>質問 × 正解SQL ペア]
+    B1 --> B2[Snowflakeテーブルで管理<br/>EVAL.GOLDEN_QA_SET]
+    B2 --> B3[バージョン管理<br/>Gitで差分追跡]
+
+    C --> C1[Semantic Model定義<br/>変更検知]
+    C1 --> C2[Cortex Analystへ<br/>テスト質問を投げる]
+    C2 --> C3[生成SQLを<br/>正解SQLと比較実行]
+    C3 --> C4[SQL一致率を算出<br/>閾値: 90%以上]
+
+    D --> D1[評価レポートJSON生成<br/>一致率・エラー率・詳細]
+    D1 --> D2[PRコメント自動投稿<br/>GitHub API]
+    D2 --> D3[閾値未達時<br/>PRブロック]

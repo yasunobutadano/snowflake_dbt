@@ -1,0 +1,18 @@
+graph TD
+    A[dbt CI/CDワークフロー]
+
+    A --> B[トリガー]
+    A --> C[本番デプロイ]
+
+    B --> B1[PR作成 / push<br/>on: pull_request]
+    B1 --> B2[一時スキーマ生成<br/>sf_schema: pr_<PR番号>]
+    B2 --> B3[dbt deps<br/>パッケージ取得]
+    B3 --> B4[dbt build --select<br/>state:modified+<br/>差分モデルのみ実行]
+    B4 --> B5[dbt test<br/>品質チェック実行]
+    B5 --> B6{テスト結果}
+    B6 --> B7[PASS: PRコメント投稿<br/>マージ可能]
+    B6 --> B8[FAIL: PRブロック<br/>エラー詳細を投稿]
+
+    C --> C1[mainブランチ merge<br/>on: push to main]
+    C1 --> C2[dbt build --full-refresh<br/>本番スキーマへ実行]
+    C2 --> C3[本番データ更新完了<br/>Slack通知]

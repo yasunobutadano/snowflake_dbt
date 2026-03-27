@@ -1,0 +1,32 @@
+version: 2
+
+models:
+  - name: int_pl_unpivot
+    description: "P&L集計 縦持ち変換。計上年月×部門×P&L科目コード（30001〜40002）。売上・原価・粗利・営業利益をITEMIZE_CD形式に変換。"
+    columns:
+      - name: CHARGE_YM
+        tests:
+          - not_null
+      - name: CHARGE_SECT_DISPLAY_CD
+        tests:
+          - not_null
+      - name: ITEMIZE_CD
+        tests:
+          - not_null
+      - name: AMT
+        description: "P&L金額"
+
+  - name: int_customer_txn_trend
+    description: "顧客別取引別推移。販売先企業×取引形態×計上年月の売上推移。"
+    columns:
+      - name: CHARGE_YM
+        tests:
+          - not_null
+      - name: SALES_OPPONENT_COMPANY_CD
+        tests:
+          - not_null
+      - name: TRANSACTION_VARIATION_DIV
+        tests:
+          - not_null
+      - name: REVENUE_AMT_SUM
+        description: "売上高合計"

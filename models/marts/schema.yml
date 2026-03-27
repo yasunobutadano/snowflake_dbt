@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: dm_pl_transition
+    description: |
+      P&L推移ファクトテーブル。売上・原価・粗利・営業利益を部門×月×P&L科目コードで保持。
+      行アクセスポリシー(rap_sect_filter)をCHARGE_SECT_DISPLAY_CD列に適用すること。
+    columns:
+      - name: YM
+        description: "計上年月（YYYYMM）"
+        tests:
+          - not_null
+      - name: YEAR_SECT_DISPLAY_CD
+        description: "年度-部門表示コード"
+        tests:
+          - not_null
+      - name: PL_ITEMIZE_CD
+        description: "P&L科目コード（30001〜40002）"
+        tests:
+          - not_null
+      - name: RESULTS_PROSPECTIVE_AMT
+        description: "実績見込金額"
+        tests:
+          - not_null
+
+  - name: dm_customer_txn
+    description: |
+      顧客別取引別推移DM。
+      行アクセスポリシー(rap_sect_filter)をCHARGE_SECT_DISPLAY_CD列に適用すること。
+    columns:
+      - name: CHARGE_YM
+        tests:
+          - not_null
+      - name: SALES_OPPONENT_COMPANY_CD
+        tests:
+          - not_null
+      - name: REVENUE_AMT_SUM
+        description: "売上高合計"

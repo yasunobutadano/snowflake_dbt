@@ -1,0 +1,65 @@
+name: Cortex Analyst - セマンティックモデル評価
+
+on:
+  pull_request:
+    paths:
+      - 'semantic_model/**'
+      - '*.yaml'
+
+jobs:
+  cortex-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install snowflake-connector-python requests
+
+      - name: Run Cortex Analyst evaluation
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_ROLE: ${{ secrets.SNOWFLAKE_ROLE }}
+          SNOWFLAKE_WAREHOUSE: ${{ secrets.SNOWFLAKE_WAREHOUSE }}
+          SNOWFLAKE_DATABASE: ${{ secrets.SNOWFLAKE_DATABASE }}
+        run: python scripts/evaluate_cortex.py
+
+      - name: Post evaluation result to PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = JSON.parse(fs.readFileSync('eval_report.json', 'utf8'));
+            const icon = report.passed ? '✅' : '❌';
+            const body = `## ${icon} Cortex Analyst 評価レポート\n\n` +
+              `| 指標 | 結果 | 閾値 |\n` +
+              `|------|------|------|\n` +
+              `| SQL一致率 | ${(report.sql_match_rate * 100).toFixed(1)}% | 90%以上 |\n` +
+              `| 構文エラー率 | ${(report.syntax_error_rate * 100).toFixed(1)}% | 0% |\n` +
+              `| 応答率 | ${(report.response_rate * 100).toFixed(1)}% | 95%以上 |\n\n` +
+              `テスト件数: ${report.total_cases} / 合格: ${report.passed_cases} / 失敗: ${report.failed_cases}`;
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: body
+            });
+
+      - name: Quality gate
+        run: |
+          python3 -c "
+          import json, sys
+          r = json.load(open('eval_report.json'))
+          if not r['passed']:
+              print('品質ゲート失敗:', r)
+              sys.exit(1)
+          print('品質ゲート通過:', r)
+          "

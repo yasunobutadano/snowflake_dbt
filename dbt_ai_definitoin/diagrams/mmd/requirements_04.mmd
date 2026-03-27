@@ -1,0 +1,14 @@
+graph TD
+    A[データレイヤー構造]
+
+    A --> B[Raw層 / DL層]
+    A --> C[統合層 / Intermediate層]
+
+    B --> B1[営業系基幹<br/>明細テーブル<br/>raw_sales_detail]
+    B1 --> B2[経費系基幹<br/>明細テーブル<br/>raw_expense_detail]
+    B2 --> B3[年度別<br/>組織マスター<br/>raw_org_master]
+
+    C --> C1[dbt Intermediate<br/>int_sales_unified<br/>両系統を統合]
+    C1 --> C2[組織マスターJOIN<br/>年度・部署コードで結合<br/>1対多の重複排除]
+    C2 --> C3[管理単位明細PL<br/>fact_pl_by_unit<br/>唯一の正解データ]
+    C3 --> C4[セマンティックレイヤー<br/>Cortex Analyst<br/>への公開テーブル]

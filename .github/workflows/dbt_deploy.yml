@@ -1,0 +1,49 @@
+name: dbt Deploy - 本番デプロイ
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'models/**'
+      - 'tests/**'
+      - 'dbt_project.yml'
+
+env:
+  DBT_PROFILES_DIR: .
+
+jobs:
+  dbt-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dbt-snowflake
+        run: pip install dbt-snowflake
+
+      - name: dbt run (本番)
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_ROLE: DBT_PROD_ROLE
+          SNOWFLAKE_WAREHOUSE: DBT_PROD_WH
+        run: |
+          dbt run --target prod --profiles-dir .
+
+      - name: dbt test (本番)
+        env:
+          SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+          SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_USER }}
+          SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_PASSWORD }}
+          SNOWFLAKE_ROLE: DBT_PROD_ROLE
+          SNOWFLAKE_WAREHOUSE: DBT_PROD_WH
+        run: |
+          dbt test --target prod --profiles-dir .

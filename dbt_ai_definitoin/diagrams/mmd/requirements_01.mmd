@@ -1,0 +1,20 @@
+graph TD
+    A[システム全体アーキテクチャ]
+
+    A --> B[データソース層]
+    A --> C[CI/CDパイプライン]
+    A --> D[AIレイヤー]
+
+    B --> B1[営業系基幹システム<br/>明細データ]
+    B1 --> B2[経費系基幹システム<br/>明細データ]
+    B2 --> B3[Snowflake<br/>DL層 Raw Data]
+
+    C --> C1[GitHub<br/>PR作成トリガー]
+    C1 --> C2[GitHub Actions<br/>ワークフロー実行]
+    C2 --> C3[Snowflake<br/>一時スキーマ生成]
+    C3 --> C4[dbt run/test<br/>品質チェック]
+
+    D --> D1[Snowflake<br/>Semantic Model定義]
+    D1 --> D2[Cortex Analyst<br/>自然言語→SQL]
+    D2 --> D3[評価ジョブ<br/>SQL一致率・エラー率]
+    D3 --> D4[PRコメント<br/>自動投稿・マージ判断]
